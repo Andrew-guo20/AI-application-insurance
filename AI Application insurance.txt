@@ -30,8 +30,64 @@
 		b.选择「安装程序光盘映像文件（ISO）」，浏览到 安装光盘 的路径
 		c.给新虚拟机选一个单独的目录，完成向导后启动安装；安装完后启动虚拟机，会初始化（设置语言、配置、root用户/yu1234），login登录成功后，关闭客户端-编辑虚拟机设置，直接移除掉CD/DVD (IDE)，确定后重启虚拟机，能进入登录界面，即可删除安装光盘，建议不删除，将其放在VM文件夹中
 		d.ip -4 addr show scope global 查看ip；没有输出的话，运行 nmtui 选 Activate a connection 启用网卡，进行设置页面
+		e.由于没有设置网卡配置开机自动连接，每次重启虚拟机都没有网卡，需要手动重启
+		   解决方案：通过nmtui设置
+			nmtui - 进入 Edit a connection - 选择 ens33 - 找到 Automatically connect - 用方向键定位，按空格键勾选 -
+			 [X] Automatically connect - 保存后返回主界面，再选择 Activate a connection 确认 ens33 已激活 - 退出nmtui - reboot
+		f.要是没有软件源，让AI修复一下
+
 3.安装SSH连接工具：Linux服务器一般都是在远程的机房部署的，我们要操作服务器，不会每次都跑到远程的机房里面操作，而是会直接通过SSH连接工具进行连接操作
 	①SSH 是 Secure Shell（安全外壳协议） 的缩写， 是一种加密的远程登录和远程操作协议，是 Linux/Unix 服务器运维中最常用的安全连接方式之一
 	②官网下载 FinalShell https://www.hostbuf.com/ ，用 FinalShell 连接linux服务器，要先启动服务器（虚拟机）
 4.软件安装：
 	①curl 是一个命令行下的数据传输工具，最常用来下载文件或访问 URL。全称可以理解为 “client URL”。它支持 HTTP、HTTPS、FTP、SFTP 等多种协议
+	②安装MySQL 交给 AI
+		a.启动 MySQL 并设置开机启动 		systemctl enable --now mysqld	
+		   查看服务状态		systemctl status mysqld --no-pager
+		   检查3306端口		ss -lntp | grep 3306
+		b.先查看临时密码	grep 'temporary password' /var/log/mysqld.log	
+		   登录MySQL mysql -uroot -p ，然后再从"配置MySQL"章节开始
+		   修改密码 ALTER USER 'root'@'localhost' IDENTIFIED BY 'Yu@12345';
+		   windows远程连接Centos mysql（要在windows的mysql serve /bin） 	mysql -h192.168.150.103 -P3306 -uroot -pYu@12345;
+			
+5.linux 操作命令
+	①ip -br address 查看本机所有网络接口的状态和 IP 地址 （等价于 ip address show 的简略模式，-br 是 brief）
+		输出类似如下：
+		lo               UNKNOWN        127.0.0.1/8 ::1/128
+		eth0             UP             192.168.1.100/24 fe80::1/64
+		wlan0            DOWN
+		lo、eth0、wlan0：网络接口名
+			lo：本地回环接口
+			eth0：有线网卡
+			wlan0：无线网卡
+		UP / DOWN / UNKNOWN：接口状态
+			UP：接口启用
+			DOWN：接口未启用
+		127.0.0.1/8：IPv4 地址和子网掩码
+		::1/128、fe80::...：IPv6 地址
+	②ip route	查看内核路由表，也就是本机访问不同目标地址时走哪条路。
+		典型输出：
+		default via 192.168.1.1 dev eth0 proto dhcp metric 100
+		192.168.1.0/24 dev eth0 proto kernel scope link src 192.168.1.100
+
+		default via 192.168.1.1 dev eth0
+			默认路由
+			访问外网时，数据包先发给网关 192.168.1.1
+			从 eth0 网卡出去
+		192.168.1.0/24 dev eth0 ... src 192.168.1.100
+			访问本局域网 192.168.1.0/24 时，直接从 eth0 发出
+			源地址是 192.168.1.100
+	③cat /etc/resolv.conf		查看 DNS 解析配置，/etc/resolv.conf 是传统 DNS 配置文件
+		典型输出：
+		nameserver 8.8.8.8
+		nameserver 1.1.1.1
+		search example.com
+		options timeout:2 attempts:3
+
+		nameserver 8.8.8.8
+			DNS 服务器地址
+			本机把域名解析请求发给它
+		search example.com
+			搜索域，访问短主机名时自动补后缀
+		options timeout:2 attempts:3
+			DNS 查询超时和重试参数
