@@ -49,6 +49,12 @@
 		   登录MySQL mysql -uroot -p ，然后再从"配置MySQL"章节开始
 		   修改密码 ALTER USER 'root'@'localhost' IDENTIFIED BY 'Yu@12345';
 		   windows远程连接Centos mysql（要在windows的mysql serve /bin） 	mysql -h192.168.150.103 -P3306 -uroot -pYu@12345;
+	③通过 SSH 把本地 Windows 上的一个文件复制到远程 Linux 服务器（要在windows 终端执行） - finalshell 可以直接上传/下载文件
+		scp "本地源文件路径" root@192.168.150.101:/root/    远程目标位置
+	④Windows访问 linux服务器 的 nginx
+		a.查看在linux 内部是否正常响应 	curl -I http://127.0.0.1/
+		b.查看网卡对应的防火墙区域	firewall-cmd --get-active-zones
+		c.给public加了http服务		firewall-cmd --zone=public --add-service=http
 			
 5.linux 操作命令
 	①ip -br address 查看本机所有网络接口的状态和 IP 地址 （等价于 ip address show 的简略模式，-br 是 brief）
