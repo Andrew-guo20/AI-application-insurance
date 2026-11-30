@@ -97,3 +97,5 @@
 			搜索域，访问短主机名时自动补后缀
 		options timeout:2 attempts:3
 			DNS 查询超时和重试参数
+6.项目部署：
+	后端服务在linux服务器部署好之后，要在防火墙开放对于的服务端口 firewall-cmd --zone=public --add-port=8000/tcp
