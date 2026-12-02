@@ -106,6 +106,9 @@
 	③打开左侧 PostgreSQL 面板，点「+」新建连接。服务器名称填虚拟机当前 IP，身份验证类型选「密码」，用户名和数据库名称都填 insurance。密码用部署时的 POSTGRES_PASSWORD，课程默认值见 Day03 §2.4.1。连接名称可填 insurance，服务器组选「服务器」。
 	④点「高级」，端口填 5432，SSL 模式选「首选（Prefer）」，再点「保存并连接」。课程虚拟机未启用 SSL，选「需要（Require）」会报错。
 	⑤连接后展开 Databases → insurance → Schemas → 对应架构 → Tables，确认能看到课程初始化的表。
+8.agent-service 项目初始化
+	①安装uv winget install --id astral-sh.uv -e
+	②新建agent-service目录，uv init --bare --python 3.14（只创建一个 pyproject.toml 文件），uv python pin 3.14（创建 .python-version 文件）
 
 
 
