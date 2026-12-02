@@ -1,3 +1,7 @@
 # 本地课程资料，不提交到远程仓库
 课程资料/04.课前代码/
 课程资料/06.其它软件/
+
+# 构建产物和依赖
+/hm-insurance/frontend/dist/
+/hm-insurance/frontend/node_modules/

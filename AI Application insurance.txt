@@ -99,3 +99,13 @@
 			DNS 查询超时和重试参数
 6.项目部署：
 	后端服务在linux服务器部署好之后，要在防火墙开放对于的服务端口 firewall-cmd --zone=public --add-port=8000/tcp
+	前端服务用nginx部署 注册用户 root/yu1234
+7.Windows 用 VS Code 连接 PostgreSQL（Milvus admin/admin_123）
+	①在 Linux 虚拟机运行 ip -4 addr show scope global，记下 ens33 的 IPv4 地址。进入 /root/deploy，运行 docker compose ps，确认 postgres 显示 healthy。
+	②在 Windows 的 VS Code 按 Ctrl+Shift+X，搜索并安装 Microsoft 发布的 PostgreSQL 扩展（ms-ossdata.vscode-pgsql）。
+	③打开左侧 PostgreSQL 面板，点「+」新建连接。服务器名称填虚拟机当前 IP，身份验证类型选「密码」，用户名和数据库名称都填 insurance。密码用部署时的 POSTGRES_PASSWORD，课程默认值见 Day03 §2.4.1。连接名称可填 insurance，服务器组选「服务器」。
+	④点「高级」，端口填 5432，SSL 模式选「首选（Prefer）」，再点「保存并连接」。课程虚拟机未启用 SSL，选「需要（Require）」会报错。
+	⑤连接后展开 Databases → insurance → Schemas → 对应架构 → Tables，确认能看到课程初始化的表。
+
+
+
