@@ -28,10 +28,16 @@ class DatabaseSettings(EnvSettings):
     name: str = Field(alias="DB_NAME", default="insurance")
     user: str = Field(alias="DB_USER", default="insurance")
     password: str = Field(alias="DB_PASSWORD", default="insurance123")
+    echo: bool = Field(alias="DB_ECHO", default=False)
+    pool_size: int = Field(alias="DB_POOL_SIZE", default=5)
+    max_overflow: int = Field(alias="DB_MAX_OVERFLOW", default=10)
+    pool_recycle: int = Field(alias="DB_POOL_RECYCLE", default=1800)
 
     @computed_field
     @property
     def url(self) -> str:
+        # 自动拼接数据库连接字符串，拼出来的字符串类似于：
+        # postgresql+asyncpg://insurance:insurance123@localhost:5432/insurance
         return PostgresDsn.build(
             scheme="postgresql+asyncpg",
             host=self.host,
