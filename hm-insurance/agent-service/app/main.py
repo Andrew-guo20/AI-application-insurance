@@ -6,6 +6,8 @@ from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
 import uvicorn
 
+from app.modules.product.router import router as product_router
+
 # 初始化日志系统
 configure_logging(settings.logging.level)
 logger = get_logger(__name__) # __name__ 是当前模块的名称，作为日志记录器的名称使用
@@ -31,6 +33,9 @@ app = FastAPI(
     debug=settings.app.debug,
     lifespan=lifespan,
 )
+
+# 创建 app 后注册路由
+app.include_router(product_router)
 
 # 测试接口，健康检查
 @app.get("/health", summary="健康检测接口")

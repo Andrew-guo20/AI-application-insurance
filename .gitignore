@@ -5,3 +5,7 @@
 # 构建产物和依赖
 /hm-insurance/frontend/dist/
 /hm-insurance/frontend/node_modules/
+
+# 缓存 和 字节码缓存
+__pycache__/
+*.pyc
