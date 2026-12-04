@@ -6,7 +6,9 @@ from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
 import uvicorn
 
+# 导入路由
 from app.modules.product.router import router as product_router
+from app.modules.chat_thread.router import router as chat_thread_router
 
 # 初始化日志系统
 configure_logging(settings.logging.level)
@@ -35,7 +37,10 @@ app = FastAPI(
 )
 
 # 创建 app 后注册路由
+# 产品
 app.include_router(product_router)
+# 会话管理
+app.include_router(chat_thread_router)
 
 # 测试接口，健康检查
 @app.get("/health", summary="健康检测接口")
