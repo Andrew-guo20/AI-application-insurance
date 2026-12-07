@@ -37,13 +37,25 @@ class ChatThreadService:
                 # 为None，说明不存在，或者不属于当前用户，抛出异常
                 # raise: 就是指扔出去一个异常，代码会立刻终止，结束运行，把异常扔给调用者
                 raise ChatThreadNotFoundError
-    
+
             # 2.查询后直接修改字段，触发数据库更新
             thread.title = title
-    
+
             # 3.刷新数据，重新从数据库中查出最新值
             await self.session.flush()
             await self.session.refresh(thread)
-    
+
         return thread
+
+    async def delete(
+        self,
+        thread_id: UUID,
+        user_id: int,
+    ) -> None:
+        async with self.session.begin():
+            thread = await self.repository.find_owned(thread_id, user_id)
+            if thread is None:
+                raise ChatThreadNotFoundError
+    
+            await self.repository.delete(thread)
 
