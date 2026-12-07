@@ -1,10 +1,13 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
 import uvicorn
+
+from app.core.exceptions import ApplicationError
 
 # 导入路由
 from app.modules.product.router import router as product_router
@@ -35,6 +38,20 @@ app = FastAPI(
     debug=settings.app.debug,
     lifespan=lifespan,
 )
+
+# 注册全局异常处理器
+@app.exception_handler(ApplicationError)
+async def handle_application_error(
+    request: Request,
+    exc: ApplicationError, # 捕获到的异常（这里用自定义异常基类捕获，所有业务异常都会匹配到）
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code, # 异常中自带status
+        content={
+            "code": exc.code,        # 异常中自带code
+            "message": exc.message,  # 异常中自带message
+        },
+    )
 
 # 创建 app 后注册路由
 # 产品
