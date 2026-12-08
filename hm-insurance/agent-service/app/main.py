@@ -1,32 +1,54 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
+import uvicorn
+import sys
+
 from app.core.config import settings
 from app.core.logging import configure_logging, get_logger
-import uvicorn
+from app.infra.checkpointer import (
+    close_checkpointer,
+    init_checkpointer,
+)
+
+from app.core.exceptions import ApplicationError
+from app.agents.insurance_advisor import init_insurance_agent
 
 # 导入路由
 from app.modules.product.router import router as product_router
 from app.modules.chat_thread.router import router as chat_thread_router
+from app.modules.chat.router import router as chat_router
 
 # 初始化日志系统
 configure_logging(settings.logging.level)
 logger = get_logger(__name__) # __name__ 是当前模块的名称，作为日志记录器的名称使用
 
-# 初始化生命周期狗子
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中...")
-    
+
     from app.infra.database import check_database, close_database
+
     try:
-        # 1.导入数据库管理函数，完成初始化
+        # 1.检查业务数据库连接
         await check_database()
+
+        # 2.初始化Checkpointer
+        checkpointer = await init_checkpointer()
+
+        # 3.初始化保险顾问Agent
+        app.state.agent = init_insurance_agent(checkpointer)
+
         yield
     finally:
-        # 2. 应用关闭时，释放数据库连接池
         logger.info("应用关闭中... ")
+
+        # 4.关闭Checkpointer连接池
+        await close_checkpointer()
+
+        # 5.关闭SQLAlchemy连接池
         await close_database()
 
 # 初始化FastAPI应用
@@ -36,7 +58,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# 注册全局异常处理器
+@app.exception_handler(ApplicationError)
+async def handle_application_error(
+    request: Request,
+    exc: ApplicationError, # 捕获到的异常（这里用自定义异常基类捕获，所有业务异常都会匹配到）
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code, # 异常中自带status
+        content={
+            "code": exc.code,        # 异常中自带code
+            "message": exc.message,  # 异常中自带message
+        },
+    )
+
 # 创建 app 后注册路由
+# 对话
+app.include_router(chat_router)
 # 产品
 app.include_router(product_router)
 # 会话管理
@@ -54,5 +92,6 @@ if __name__ == "__main__":
         "app.main:app",
         host=settings.app.host,
         port=settings.app.port,
-        reload=False
+        reload=False,
+        loop= "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto",
     )

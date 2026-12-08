@@ -12,6 +12,10 @@ __pycache__/
 
 # 配置文件
 .env
+<<<<<<< HEAD
 
 # Personal VS Code settings
 /hm-insurance/.vscode/settings.json
+=======
+/hm-insurance/.vscode/
+>>>>>>> 1a1954b277cca41c180d9376725b82c96df4d9c5
