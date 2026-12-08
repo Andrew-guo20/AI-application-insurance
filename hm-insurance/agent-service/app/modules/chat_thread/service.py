@@ -1,11 +1,16 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 from langgraph.graph.state import CompiledStateGraph
+from langchain_core.messages import AIMessage, HumanMessage
 
 
 from .repository import ChatThreadRepository
 from .models import ChatThread
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
+from app.modules.chat_thread.schemas import (
+    ChatHistoryResponse,
+    ChatMessageResponse,
+)
 
 class ChatThreadService:
 
@@ -24,9 +29,11 @@ class ChatThreadService:
 
             return chat_thread
 
+    # 查询当前用户的会话列表
     async def list_by_user(self, user_id: int) -> list[ChatThread]:
         return await self.repository.list_by_user(user_id)    
 
+    # 重命名会话
     async def rename(
         self,
         thread_id: UUID,
@@ -50,6 +57,7 @@ class ChatThreadService:
 
         return thread
 
+    # 删除会话
     async def delete(
         self,
         thread_id: UUID,
@@ -61,4 +69,45 @@ class ChatThreadService:
                 raise ChatThreadNotFoundError
     
             await self.repository.delete(thread)
+
+    # 查询会话历史记录
+    async def get_history(
+        self,
+        thread_id: UUID,
+        user_id: int,
+    ) -> ChatHistoryResponse:
+        # 1.校验会话归属
+        thread = await self.repository.find_owned(thread_id, user_id)
+        if thread is None:
+            raise ChatThreadNotFoundError
+    
+        # 2.读取Agent最新状态
+        config = {"configurable": {"thread_id": str(thread_id)}}
+        snapshot = await self.agent.aget_state(config)  # snapshot是一个字典，里面包含了当前会话的状态信息，包括消息列表、上下文等
+    
+        # 3.只保留用户消息和AI消息
+        messages = []
+        for message in snapshot.values.get("messages", []):
+            # isinstance(object, classinfo) 
+            # object：要检查的对象/变量
+            # classinfo：类型，或由多个类型组成的元组，也可以是联合类型
+            if isinstance(message, HumanMessage):
+                role = "user"
+            elif isinstance(message, AIMessage):
+                role = "assistant"
+            else:
+                continue
+            
+            if message.text:
+                messages.append(
+                    ChatMessageResponse(
+                        role=role,
+                        content=message.text,
+                    )
+                )
+    
+        return ChatHistoryResponse(
+            thread_id=thread_id,
+            messages=messages,
+        )
 

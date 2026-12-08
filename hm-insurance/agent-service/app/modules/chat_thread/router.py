@@ -59,3 +59,13 @@ async def delete_chat_thread(
 
     await service.delete(thread_id, user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+@router.get("/{thread_id}/messages", response_model=ChatHistoryResponse)
+async def get_chat_history(
+    thread_id: UUID,
+    user_id: Annotated[int, Header(alias="x-user-id")],
+    service: ChatThreadService = Depends(get_service),
+):
+    """查询指定会话的历史消息"""
+
+    return await service.get_history(thread_id, user_id)
