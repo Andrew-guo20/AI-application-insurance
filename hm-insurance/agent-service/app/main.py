@@ -14,6 +14,7 @@ from app.infra.checkpointer import (
 )
 
 from app.core.exceptions import ApplicationError
+from app.agents.insurance_advisor import init_insurance_agent
 
 # 导入路由
 from app.modules.product.router import router as product_router
@@ -23,7 +24,6 @@ from app.modules.chat_thread.router import router as chat_thread_router
 configure_logging(settings.logging.level)
 logger = get_logger(__name__) # __name__ 是当前模块的名称，作为日志记录器的名称使用
 
-# 初始化生命周期钩子
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中...")
@@ -33,14 +33,21 @@ async def lifespan(app: FastAPI):
     try:
         # 1.检查业务数据库连接
         await check_database()
+
         # 2.初始化Checkpointer
         checkpointer = await init_checkpointer()
+
+        # 3.初始化保险顾问Agent
+        app.state.agent = init_insurance_agent(checkpointer)
+
         yield
     finally:
         logger.info("应用关闭中... ")
-        # 3.关闭Checkpointer连接池
+
+        # 4.关闭Checkpointer连接池
         await close_checkpointer()
-        # 4.关闭SQLAlchemy连接池
+
+        # 5.关闭SQLAlchemy连接池
         await close_database()
 
 # 初始化FastAPI应用
