@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header,Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
@@ -10,8 +10,8 @@ from .service import ChatThreadService
 
 router = APIRouter(prefix = "/api/v1/chat-threads", tags=["会话管理的接口"])
 
-def get_service(session:AsyncSession = Depends(get_session)):
-    return ChatThreadService(session)
+def get_service(request: Request,session:AsyncSession = Depends(get_session)):
+    return ChatThreadService(session=session,agent=request.app.state.agent)
 
 @router.post("", response_model=ChatThreadResponse)
 async def create_chat_thread(

@@ -1,5 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
+from langgraph.graph.state import CompiledStateGraph
+
 
 from .repository import ChatThreadRepository
 from .models import ChatThread
@@ -7,9 +9,10 @@ from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
 
 class ChatThreadService:
 
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: AsyncSession,agent: CompiledStateGraph,):
         self.session = session
         self.repository = ChatThreadRepository(session)
+        self.agent = agent
 
     async def add(self, user_id: int , title: str):
         # 用上下文管理，开启事务，运行完成，自动commit，出现异常，自动rollback
