@@ -19,6 +19,7 @@ from app.agents.insurance_advisor import init_insurance_agent
 # 导入路由
 from app.modules.product.router import router as product_router
 from app.modules.chat_thread.router import router as chat_thread_router
+from app.modules.chat.router import router as chat_router
 
 # 初始化日志系统
 configure_logging(settings.logging.level)
@@ -72,6 +73,8 @@ async def handle_application_error(
     )
 
 # 创建 app 后注册路由
+# 对话
+app.include_router(chat_router)
 # 产品
 app.include_router(product_router)
 # 会话管理
