@@ -7,6 +7,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.common.models import Base, CreateAtMixin, UpdateAtMixin
+from app.modules.auth.models import User
 
 
 class InsurancePlan(Base, CreateAtMixin, UpdateAtMixin):
@@ -21,7 +22,7 @@ class InsurancePlan(Base, CreateAtMixin, UpdateAtMixin):
     )
     user_id: Mapped[int] = mapped_column(
         BigInteger,
-        ForeignKey("users.id"),
+        ForeignKey(User.id),
     )
     plan_name: Mapped[str] = mapped_column(String(120))
     summary: Mapped[str | None] = mapped_column(Text)
