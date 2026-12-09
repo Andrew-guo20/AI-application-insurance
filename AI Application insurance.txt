@@ -113,6 +113,8 @@
    Depends(函数名) 是在告诉 FastAPI：处理请求时，先运行这个函数，再把它提供的值填进当前参数
    extent 把可迭代对象的每个元素逐个追加到列表末尾，原地修改，跟append类似
 10.VScode 查看 PostgreSQL 数据库 数据 - 找到对应数据表 - 右键 - 编辑数据
-11.登录MinerU
+11.登录MinerU-微信登录  .env
+	# MinerU
+	MINERU_TOKEN=sk-Q2cVNP7mXQJD4A5uRuLlDlH5Yfl0Z4M194hYdQmNSUMc8at7
 
 
