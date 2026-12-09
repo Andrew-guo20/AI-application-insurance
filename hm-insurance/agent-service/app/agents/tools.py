@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from app.modules.product.models import Product
 from langchain.tools import ToolRuntime, tool
 
 from fastapi.encoders import jsonable_encoder

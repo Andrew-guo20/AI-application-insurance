@@ -8,6 +8,7 @@ APP_ROOT = Path(__file__).resolve().parents[2]
 
 
 class EnvSettings(BaseSettings):
+    """从环境变量加载配置的基类"""
     model_config = SettingsConfigDict(
         env_file=APP_ROOT / ".env",
         env_file_encoding="utf-8",
@@ -16,6 +17,7 @@ class EnvSettings(BaseSettings):
 
 
 class AppSettings(EnvSettings):
+    """应用相关设置"""
     name: str = Field(alias="APP_NAME")
     host: str = Field(alias="APP_HOST", default="127.0.0.1")
     port: int = Field(alias="APP_PORT", default=8001)
@@ -58,12 +60,18 @@ class DatabaseSettings(EnvSettings):
 
 
 class LLMSettings(EnvSettings):
+    """LLM相关设置"""
     api_key: str = Field(alias="DEEPSEEK_API_KEY")
     chat_model: str = Field(alias="CHAT_MODEL", default="deepseek-v4-flash")
 
 
 class LoggingSettings(EnvSettings):
+    """日志相关设置"""
     level: str = Field(alias="LOGGING_LEVEL", default="INFO")
+
+class RAGSettings(EnvSettings):
+    """RAG相关配置"""
+    mineru_token: str = Field(alias="MINERU_TOKEN")
 
 
 class Settings(BaseSettings):
@@ -71,6 +79,7 @@ class Settings(BaseSettings):
     db: DatabaseSettings = Field(default_factory=DatabaseSettings)
     llm: LLMSettings = Field(default_factory=LLMSettings)
     logging: LoggingSettings = Field(default_factory=LoggingSettings)
+    rag: RAGSettings = Field(default_factory=RAGSettings)
 
 
 settings = Settings()
