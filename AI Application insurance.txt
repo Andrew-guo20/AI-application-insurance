@@ -116,5 +116,6 @@
 11.登录MinerU-微信登录  .env
 	# MinerU
 	MINERU_TOKEN=sk-Q2cVNP7mXQJD4A5uRuLlDlH5Yfl0Z4M194hYdQmNSUMc8at7
+12.直接部署docker的时候，已经部署好了一套 Milvus Standalone
 
 
