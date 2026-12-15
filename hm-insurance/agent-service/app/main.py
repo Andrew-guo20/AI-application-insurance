@@ -30,6 +30,7 @@ async def lifespan(app: FastAPI):
     logger.info(f"【{settings.app.name}】应用启动中...")
 
     from app.infra.database import check_database, close_database
+    from app.rag import close_rag # 导入模块就会初始化
 
     try:
         # 1.检查业务数据库连接
@@ -45,10 +46,11 @@ async def lifespan(app: FastAPI):
     finally:
         logger.info("应用关闭中... ")
 
-        # 4.关闭Checkpointer连接池
+         # 4.关闭RAG资源
+        close_rag()
+        # 5.关闭Checkpointer连接池
         await close_checkpointer()
-
-        # 5.关闭SQLAlchemy连接池
+        # 6.关闭SQLAlchemy连接池
         await close_database()
 
 # 初始化FastAPI应用
