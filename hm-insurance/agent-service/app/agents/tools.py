@@ -3,6 +3,7 @@ import json
 
 from app.modules.product.models import Product
 from langchain.tools import ToolRuntime, tool
+from langgraph.config import get_stream_writer
 
 from fastapi.encoders import jsonable_encoder
 from app.agents.schemas import InsuranceAgentContext
@@ -91,5 +92,10 @@ async def query_product_clause(
         }
         for i, chunk in enumerate(chunks, start=1)
     }
+
+    # 把sources写到自定义事件中
+    writer = get_stream_writer()
+    writer({"type": "additional_info", "data": sources})
+
     # 以JSON格式返回
     return json.dumps(sources, ensure_ascii=False)
