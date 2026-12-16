@@ -1,4 +1,5 @@
 from decimal import Decimal
+import json
 
 from app.modules.product.models import Product
 from langchain.tools import ToolRuntime, tool
@@ -59,6 +60,7 @@ async def save_insurance_plan(
         "message": "保险方案保存成功",
     }
 
+
 @tool
 async def query_product_clause(
     query: str,
@@ -69,16 +71,25 @@ async def query_product_clause(
 
     Args:
         query: 需要从保险条款中查询的问题。
+        k: 返回的文档数量。
         product_id: 保险产品ID。
     """
     from app.rag import retriever
-    
+
     chunks = await retriever.retrieve(query, k, product_id)
     if not chunks:
         return "没有查询到相关保险条款。"
 
-    return "\n\n".join(
-        f"章节：{' > '.join(chunk.section_path)}\n"
-        f"内容：{chunk.content}"
-        for chunk in chunks
-    )
+    # 把model转换字典数据
+    sources = {
+        # 给文档编号，最终格式 {"ref-001": {"content": ""}}
+        f"ref-{i:03d}": {
+            "product_id": chunk.product_id,
+            "clause_name": chunk.clause_name,
+            "section_path": chunk.section_path,
+            "content": chunk.content,
+        }
+        for i, chunk in enumerate(chunks, start=1)
+    }
+    # 以JSON格式返回
+    return json.dumps(sources, ensure_ascii=False)
