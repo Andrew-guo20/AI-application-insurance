@@ -1,8 +1,10 @@
 from collections.abc import AsyncIterator
 
+from aiostream import stream as astream
 from fastapi.sse import ServerSentEvent
 from langchain_core.messages import HumanMessage
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.stream import CustomTransformer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.schemas import InsuranceAgentContext
@@ -42,11 +44,26 @@ class ChatService:
             config,
             context=context,
             version="v3",
+            transformers=[CustomTransformer],
         )
 
         # 2.3.只读取消息中的文本增量
-        async for message in stream.messages:
-            async for text in message.text:
-                yield ServerSentEvent(data=text, event="message")
-        # 2.4.返回结束标识
+        async def stream_messages():
+            async for message in stream.messages:
+                async for text in message.text:
+                    yield ServerSentEvent(data=text, event="message")
+
+        # 2.4.判断是否有custom事件
+        async def stream_custom():
+            async for event in stream.extensions['custom']:
+                if event.get('type') == 'additional_info':
+                    yield ServerSentEvent(data=event.get('data'), event="additional_info")
+
+        # 2.5.合并Message处理和custom事件处理
+        merged = astream.merge(stream_messages(), stream_custom())
+        async with merged.stream() as streamer:
+            async for event in streamer:
+                yield event
+
+        # 2.6.返回结束标识
         yield ServerSentEvent(data="[DONE]", event="done")
