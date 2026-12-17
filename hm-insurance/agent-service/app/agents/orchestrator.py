@@ -5,6 +5,7 @@ from langgraph.types import Command
 
 from app.agents.schemas import InsuranceAgentState, Intent
 from app.agents.chitchat import init_chitchat_agent
+from app.agents.insurance_advisor import init_insurance_advisor
 from .intent_router import intent_router
 
 
@@ -93,7 +94,7 @@ def init_insurance_orchestrator(
     builder = StateGraph(InsuranceAgentState, )
     builder.add_node("route", route_node)
     builder.add_node("chitchat", init_chitchat_agent())
-    builder.add_node("recommendation_plan", recommendation_node)
+    builder.add_node("recommendation_plan", init_insurance_advisor())
     builder.add_node("claim", claim_node)
     builder.add_node("human_handoff", human_handoff_node)
     builder.add_node("fallback", fallback_node)
