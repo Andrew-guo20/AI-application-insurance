@@ -4,11 +4,13 @@ from langchain_core.messages import HumanMessage, AIMessage
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.stream import CustomTransformer
 from sqlalchemy.ext.asyncio import AsyncSession
+from langgraph.types import Command
 
 from app.agents.schemas import AdditionalInfo
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
 from app.modules.chat_thread.repository import ChatThreadRepository
+from app.core import config
 from app.core.logging import get_logger
 logger = get_logger(__name__)
 
@@ -33,8 +35,10 @@ class ChatService:
         # 2.校验通过后，调用Agent
 
         # 2.1.准备Agent输入
-        _input = {"messages": [HumanMessage(content=request.message)]}
-        config = {"configurable": {"thread_id": str(request.thread_id)}}
+        if request.decision:
+            _input = Command(resume=request.decision)
+        else:
+            _input = {"messages": [HumanMessage(content=request.message)]}
 
         # 2.2.使用v3协议获取异步事件流
         stream = await self.agent.astream_events(
@@ -67,6 +71,10 @@ class ChatService:
                 if isinstance(data, dict) and data.get("type") == "additional_info":
                     additional_info = data.get("data", {})
                     yield ServerSentEvent(data=additional_info, event="additional_info")
+        
+        interrupts = await stream.interrupts()
+        for item in interrupts:
+            yield ServerSentEvent(data=item.value, event="interrupt")
 
         if final_message_id and additional_info:
             # 将additional_info更新到state中

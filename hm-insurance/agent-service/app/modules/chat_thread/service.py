@@ -77,44 +77,57 @@ class ChatThreadService:
 
     # 查询会话历史记录
     async def get_history(
-        self,
-        thread_id: UUID,
-        user_id: int,
-    ) -> ChatHistoryResponse:
-        # 1.校验会话归属
-        thread = await self.repository.find_owned(thread_id, user_id)
-        if thread is None:
-            raise ChatThreadNotFoundError
+            self,
+            thread_id: UUID,
+            user_id: int,
+        ) -> ChatHistoryResponse:
+            # 1.校验会话归属
+            thread = await self.repository.find_owned(thread_id, user_id)
+            if thread is None:
+                raise ChatThreadNotFoundError
     
-        # 2.读取Agent最新状态
-        config = {"configurable": {"thread_id": str(thread_id)}}
-        snapshot = await self.agent.aget_state(config)  # snapshot是一个字典，里面包含了当前会话的状态信息，包括消息列表、上下文等
-        additional_infos = snapshot.values.get("additional_info", {})
-
-        # 3.只保留用户消息和AI消息
-        messages = []
-        for message in snapshot.values.get("messages", []):
-            # isinstance(object, classinfo) 
-            # object：要检查的对象/变量
-            # classinfo：类型，或由多个类型组成的元组，也可以是联合类型
-            if isinstance(message, HumanMessage):
-                role = "user"
-            elif isinstance(message, AIMessage):
-                role = "assistant"
-            else:
-                continue
-            
-            if message.text:
-                messages.append(
-                    ChatMessageResponse(
-                        role=role,
-                        content=message.text,
-                        additional_info=additional_infos.get(message.id)
+            # 2.读取Agent最新状态
+            config = {"configurable": {"thread_id": str(thread_id)}}
+            snapshot = await self.agent.aget_state(config)
+    
+            # 3.读取additional_info
+            additional_infos = snapshot.values.get("additional_info", {})
+    
+            # 4.处理消息历史
+            messages = []
+            for message in snapshot.values.get("messages", []):
+                # 4.1.只保留用户消息和AI消息
+                if isinstance(message, HumanMessage):
+                    role = "user"
+                elif isinstance(message, AIMessage):
+                    role = "assistant"
+                else:
+                    continue
+                
+                # 4.2.组装信息
+                if message.text:
+                    messages.append(
+                        ChatMessageResponse(
+                            role=role,
+                            content=message.text,
+                            additional_info=additional_infos.get(message.id),
+                        )
                     )
-                )
     
-        return ChatHistoryResponse(
-            thread_id=thread_id,
-            messages=messages,
-        )
+            # 5.处理interrupt
+            interrupts = None
+            if hasattr(snapshot, 'interrupts') and snapshot.interrupts:
+                interrupts = snapshot.interrupts
+            elif hasattr(snapshot, 'tasks') and snapshot.tasks:
+                for task in snapshot.tasks:
+                    if hasattr(task, 'interrupts') and task.interrupts:
+                        interrupts = task.interrupts
+                        break
+                    
+                    
+            return ChatHistoryResponse(
+                thread_id=thread_id,
+                messages=messages,
+                interrupt = interrupts[0].value if interrupts else None
+            )
 
