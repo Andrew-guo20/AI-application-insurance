@@ -89,7 +89,8 @@ class ChatThreadService:
         # 2.读取Agent最新状态
         config = {"configurable": {"thread_id": str(thread_id)}}
         snapshot = await self.agent.aget_state(config)  # snapshot是一个字典，里面包含了当前会话的状态信息，包括消息列表、上下文等
-    
+        additional_infos = snapshot.values.get("additional_info", {})
+
         # 3.只保留用户消息和AI消息
         messages = []
         for message in snapshot.values.get("messages", []):
@@ -108,6 +109,7 @@ class ChatThreadService:
                     ChatMessageResponse(
                         role=role,
                         content=message.text,
+                        additional_info=additional_infos.get(message.id)
                     )
                 )
     
