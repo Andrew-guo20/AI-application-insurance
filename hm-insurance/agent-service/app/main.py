@@ -14,7 +14,6 @@ from app.infra.checkpointer import (
 )
 
 from app.core.exceptions import ApplicationError
-from app.agents.insurance_advisor import init_insurance_agent
 from app.agents.orchestrator import init_insurance_orchestrator
 
 # 导入路由
