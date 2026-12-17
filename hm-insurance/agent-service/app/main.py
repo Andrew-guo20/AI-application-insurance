@@ -15,6 +15,7 @@ from app.infra.checkpointer import (
 
 from app.core.exceptions import ApplicationError
 from app.agents.insurance_advisor import init_insurance_agent
+from app.agents.orchestrator import init_insurance_orchestrator
 
 # 导入路由
 from app.modules.product.router import router as product_router
@@ -40,8 +41,7 @@ async def lifespan(app: FastAPI):
         checkpointer = await init_checkpointer()
 
         # 3.初始化保险顾问Agent
-        app.state.agent = init_insurance_agent(checkpointer)
-
+        app.state.agent = init_insurance_orchestrator(checkpointer)
         yield
     finally:
         logger.info("应用关闭中... ")
