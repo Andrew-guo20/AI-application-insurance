@@ -6,11 +6,10 @@ from langgraph.stream import CustomTransformer
 from sqlalchemy.ext.asyncio import AsyncSession
 from langgraph.types import Command
 
-from app.agents.schemas import AdditionalInfo
+from app.agents.schemas import AdditionalInfo, InsuranceAgentContext
 from app.modules.chat.schemas import ChatRequest
 from app.modules.chat_thread.exceptions import ChatThreadNotFoundError
 from app.modules.chat_thread.repository import ChatThreadRepository
-from app.core import config
 from app.core.logging import get_logger
 logger = get_logger(__name__)
 
@@ -40,12 +39,20 @@ class ChatService:
         else:
             _input = {"messages": [HumanMessage(content=request.message)]}
 
+        run_config = {
+            "configurable": {
+                "thread_id": str(request.thread_id),
+            }
+        }
+        context = InsuranceAgentContext(user_id=user_id)
+
         # 2.2.使用v3协议获取异步事件流
         stream = await self.agent.astream_events(
             _input,
-            config,
+            run_config,
             version="v3",
             transformers=[CustomTransformer],
+            context=context,
         )
 
         # 2.2.1.记录AIMessage的ID和引用信息
@@ -79,7 +86,7 @@ class ChatService:
         if final_message_id and additional_info:
             # 将additional_info更新到state中
             await self.agent.aupdate_state(
-                config,
+                run_config,
                 {"additional_info": {final_message_id: additional_info}}
             )
         # 2.6.返回结束标识

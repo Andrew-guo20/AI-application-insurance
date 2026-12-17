@@ -43,8 +43,8 @@ def merge_additional_info(
 ) -> dict[str, AdditionalInfo]:
     """按照AI消息id合并引用信息"""
     if not left:
-        return right
-    return left.update(right)
+        return right.copy()
+    return left | right
 
 class InsuranceAgentState(MessagesState):
     """保险顾问主Graph状态"""

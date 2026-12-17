@@ -6,6 +6,7 @@ from app.agents.tools import (
     query_product_clause,
     save_insurance_plan,
 )
+from app.agents.schemas import InsuranceAgentContext
 from app.core.config import settings
 from app.core.logging import get_logger
 
@@ -41,5 +42,6 @@ def init_insurance_advisor():
             save_insurance_plan,
         ],
         system_prompt=SYSTEM_PROMPT,
+        context_schema=InsuranceAgentContext,
         checkpointer=True,
     )
