@@ -58,7 +58,7 @@ async def save_insurance_plan(
     if decision.get("action") != "approve":
         return {"message": f"用户取消保存保险方案, 原因:{decision.get('reject_reason')}"}
 
-    async with session_scope() as session:
+    async with AsyncSessionFactory() as session:
         service = InsurancePlanService(session)
         plan_id = await service.create_plan(
             user_id=runtime.context.user_id,
